@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Join Quiz - IB Computer Science</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.1em;
+        }
+
+        /* Join Screen */
+        .join-screen label {
+            display: block;
+            color: #2c3e50;
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .join-screen input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            border: 3px solid #e0e0e0;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+        }
+
+        .join-screen input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-join {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px;
+            font-size: 1.3em;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-join:active {
+            transform: scale(0.98);
+        }
+
+        /* Waiting Screen */
+        .waiting-screen {
+            text-align: center;
+            display: none;
+        }
+
+        .waiting-screen.active {
+            display: block;
+        }
+
+        .waiting-icon {
+            font-size: 5em;
+            margin: 30px 0;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .waiting-text {
+            font-size: 1.5em;
+            color: #2c3e50;
+            margin: 20px 0;
+        }
+
+        .player-name-display {
+            font-size: 2em;
+            color: #667eea;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        /* Question Screen */
+        .question-screen {
+            display: none;
+        }
+
+        .question-screen.active {
+            display: block;
+        }
+
+        .question-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .question-number {
+            font-size: 1em;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .question-text {
+            font-size: 1.3em;
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .timer-display {
+            text-align: center;
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 20px 0;
+        }
+
+        .timer-display.urgent {
+            color: #e74c3c;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .answer-options {
+            display: grid;
+            gap: 15px;
+        }
+
+        .answer-btn {
+            background: white;
+            border: 3px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #2c3e50;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            position: relative;
+        }
+
+        .answer-btn:active {
+            transform: scale(0.98);
+        }
+
+        .answer-btn:not(.disabled):active {
+            border-color: #667eea;
+            background: #f0f3ff;
+        }
+
+        .answer-btn.selected {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+        }
+
+        .answer-btn.correct {
+            background: #2ecc71;
+            border-color: #27ae60;
+            color: white;
+            animation: correctPulse 0.5s ease;
+        }
+
+        .answer-btn.incorrect {
+            background: #e74c3c;
+            border-color: #c0392b;
+            color: white;
+            animation: shake 0.5s ease;
+        }
+
+        .answer-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .answered-message {
+            text-align: center;
+            padding: 30px;
+            display: none;
+        }
+
+        .answered-message.active {
+            display: block;
+        }
+
+        .answered-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        .answered-text {
+            font-size: 1.5em;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .points-earned {
+            font-size: 2em;
+            color: #2ecc71;
+            font-weight: bold;
+        }
+
+        /* Results Screen */
+        .results-screen {
+            display: none;
+            text-align: center;
+        }
+
+        .results-screen.active {
+            display: block;
+        }
+
+        .final-rank {
+            font-size: 5em;
+            margin: 20px 0;
+        }
+
+        .rank-text {
+            font-size: 2em;
+            color: #2c3e50;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .final-score {
+            font-size: 2.5em;
+            color: #667eea;
+            font-weight: bold;
+            margin: 30px 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <!-- Join Screen -->
+            <div class="join-screen" id="joinScreen">
+                <div class="header">
+                    <h1>🎓 Join Quiz</h1>
+                    <p>IB Computer Science</p>
+                </div>
+
+                <label for="nameInput">Enter Your Name:</label>
+                <input 
+                    type="text" 
+                    id="nameInput" 
+                    placeholder="Your name" 
+                    maxlength="20"
+                    autocomplete="off"
+                >
+
+                <button class="btn-join" id="joinBtn">Join Game</button>
+            </div>
+
+            <!-- Waiting Screen -->
+            <div class="waiting-screen" id="waitingScreen">
+                <div class="waiting-icon">⏳</div>
+                <div class="player-name-display" id="playerNameDisplay"></div>
+                <div class="waiting-text">Waiting for quiz to start...</div>
+                <div class="waiting-text" style="font-size: 1.2em; color: #7f8c8d;">Get ready!</div>
+            </div>
+
+            <!-- Question Screen -->
+            <div class="question-screen" id="questionScreen">
+                <div class="question-header">
+                    <div class="question-number" id="questionNumber"></div>
+                    <div class="question-text" id="questionText"></div>
+                </div>
+
+                <div class="timer-display" id="timerDisplay">20</div>
+
+                <div class="answer-options" id="answerOptions"></div>
+
+                <div class="answered-message" id="answeredMessage">
+                    <div class="answered-icon" id="answeredIcon"></div>
+                    <div class="answered-text" id="answeredText"></div>
+                    <div class="points-earned" id="pointsEarned"></div>
+                </div>
+            </div>
+
+            <!-- Results Screen -->
+            <div class="results-screen" id="resultsScreen">
+                <div class="final-rank" id="finalRank"></div>
+                <div class="rank-text" id="rankText"></div>
+                <div class="final-score" id="finalScore"></div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="correctAnswers">0</div>
+                        <div class="stat-label">Correct</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalQuestions">0</div>
+                        <div class="stat-label">Questions</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "Which computational thinking skill involves breaking problems into smaller parts?",
+                options: ["Decomposition", "Pattern recognition", "Abstraction", "Algorithmic design"],
+                correct: 0
+            },
+            {
+                question: "Which computational thinking skill focuses on identifying similarities?",
+                options: ["Decomposition", "Pattern recognition", "Abstraction", "Algorithmic design"],
+                correct: 1
+            },
+            {
+                question: "Which computational thinking skill focuses on ignoring irrelevant detail?",
+                options: ["Decomposition", "Pattern recognition", "Abstraction", "Algorithmic design"],
+                correct: 2
+            },
+            {
+                question: "Which computational thinking skill focuses on step-by-step solutions?",
+                options: ["Decomposition", "Pattern recognition", "Abstraction", "Algorithmic design"],
+                correct: 3
+            },
+            {
+                question: "What document outlines inputs, outputs and constraints?",
+                options: ["Specification", "Algorithm", "Flowchart", "Pseudocode"],
+                correct: 0
+            },
+            {
+                question: "What data type stores true or false values?",
+                options: ["Integer", "String", "Boolean", "Float"],
+                correct: 2
+            },
+            {
+                question: "Which data structure uses LIFO (Last In, First Out)?",
+                options: ["Queue", "Array", "Stack", "Linked List"],
+                correct: 2
+            },
+            {
+                question: "Which data structure uses FIFO (First In, First Out)?",
+                options: ["Stack", "Array", "Queue", "Tree"],
+                correct: 2
+            },
+            {
+                question: "What is the Big O complexity of binary search?",
+                options: ["O(n)", "O(log n)", "O(n²)", "O(1)"],
+                correct: 1
+            },
+            {
+                question: "What OOP concept allows one class to extend another?",
+                options: ["Encapsulation", "Polymorphism", "Inheritance", "Abstraction"],
+                correct: 2
+            },
+            {
+                question: "What OOP principle hides internal data using private variables?",
+                options: ["Encapsulation", "Polymorphism", "Inheritance", "Abstraction"],
+                correct: 0
+            },
+            {
+                question: "What OOP concept allows method overriding?",
+                options: ["Encapsulation", "Polymorphism", "Inheritance", "Abstraction"],
+                correct: 1
+            }
+        ];
+
+        let playerName = '';
+        let currentQuestion = 0;
+        let score = 0;
+        let correctCount = 0;
+        let answered = false;
+        let timeLeft = 20;
+        let questionTimer;
+
+        // Get game code from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const gameCode = urlParams.get('code');
+
+        // Join game
+        document.getElementById('joinBtn').addEventListener('click', joinGame);
+        document.getElementById('nameInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') joinGame();
+        });
+
+        function joinGame() {
+            const name = document.getElementById('nameInput').value.trim();
+            if (!name) {
+                alert('Please enter your name!');
+                return;
+            }
+
+            playerName = name;
+            document.getElementById('playerNameDisplay').textContent = playerName;
+            
+            document.getElementById('joinScreen').style.display = 'none';
+            document.getElementById('waitingScreen').classList.add('active');
+
+            // Auto-start after 3 seconds (simulated)
+            setTimeout(startQuiz, 3000);
+        }
+
+        function startQuiz() {
+            document.getElementById('waitingScreen').classList.remove('active');
+            document.getElementById('questionScreen').classList.add('active');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            answered = false;
+            const q = questions[currentQuestion];
+            
+            document.getElementById('questionNumber').textContent = 
+                `Question ${currentQuestion + 1} of ${questions.length}`;
+            document.getElementById('questionText').textContent = q.question;
+            
+            // Reset timer
+            timeLeft = 20;
+            document.getElementById('timerDisplay').textContent = timeLeft;
+            document.getElementById('timerDisplay').classList.remove('urgent');
+
+            // Show options
+            const optionsContainer = document.getElementById('answerOptions');
+            optionsContainer.innerHTML = '';
+            
+            q.options.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'answer-btn';
+                btn.textContent = option;
+                btn.onclick = () => selectAnswer(index);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('answeredMessage').classList.remove('active');
+
+            // Start timer
+            questionTimer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timerDisplay').textContent = timeLeft;
+                
+                if (timeLeft <= 5) {
+                    document.getElementById('timerDisplay').classList.add('urgent');
+                }
+                
+                if (timeLeft <= 0) {
+                    clearInterval(questionTimer);
+                    if (!answered) {
+                        selectAnswer(-1); // Time's up
+                    }
+                }
+            }, 1000);
+        }
+
+        function selectAnswer(selectedIndex) {
+            if (answered) return;
+            
+            answered = true;
+            clearInterval(questionTimer);
+            
+            const q = questions[currentQuestion];
+            const buttons = document.querySelectorAll('.answer-btn');
+            
+            // Disable all buttons
+            buttons.forEach(btn => btn.classList.add('disabled'));
+            
+            // Show correct answer
+            buttons[q.correct].classList.add('correct');
+            
+            let isCorrect = selectedIndex === q.correct;
+            let points = 0;
+            
+            if (selectedIndex >= 0) {
+                if (isCorrect) {
+                    points = Math.max(100, timeLeft * 50);
+                    score += points;
+                    correctCount++;
+                } else {
+                    buttons[selectedIndex].classList.add('incorrect');
+                }
+            }
+
+            // Show feedback
+            showFeedback(isCorrect, points);
+
+            // Auto-advance after 3 seconds
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < questions.length) {
+                    showQuestion();
+                } else {
+                    showResults();
+                }
+            }, 3000);
+        }
+
+        function showFeedback(isCorrect, points) {
+            const message = document.getElementById('answeredMessage');
+            const icon = document.getElementById('answeredIcon');
+            const text = document.getElementById('answeredText');
+            const pointsEl = document.getElementById('pointsEarned');
+
+            if (isCorrect) {
+                icon.textContent = '✅';
+                text.textContent = 'Correct!';
+                pointsEl.textContent = `+${points} points`;
+            } else {
+                icon.textContent = '❌';
+                text.textContent = 'Incorrect';
+                pointsEl.textContent = `+0 points`;
+            }
+
+            message.classList.add('active');
+        }
+
+        function showResults() {
+            clearInterval(questionTimer);
+            document.getElementById('questionScreen').classList.remove('active');
+            document.getElementById('resultsScreen').classList.add('active');
+
+            // Calculate rank (simulated)
+            const rank = Math.floor(Math.random() * 3) + 1;
+            const rankEmojis = ['🥇', '🥈', '🥉'];
+            
+            document.getElementById('finalRank').textContent = rankEmojis[rank - 1];
+            document.getElementById('rankText').textContent = `You placed ${rank}${rank === 1 ? 'st' : rank === 2 ? 'nd' : 'rd'}!`;
+            document.getElementById('finalScore').textContent = `${score} points`;
+            document.getElementById('correctAnswers').textContent = correctCount;
+            document.getElementById('totalQuestions').textContent = questions.length;
+        }
+    </script>
+</body>
+</html>
